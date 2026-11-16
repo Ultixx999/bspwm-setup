@@ -1,0 +1,58 @@
+#!/bin/sh
+# Load active theme colors
+. "$HOME/.config/themes/active/colors/bspwm.sh"
+
+# Load shared BSPWM settings
+. "$HOME/.config/bspwm/config.sh"
+
+# Desktop geometry
+left=$BSPWM_LEFT_PADDING
+right=$BSPWM_RIGHT_PADDING
+top=$BSPWM_TOP_PADDING
+bottom=$BSPWM_BOTTOM_PADDING
+
+# Polybar launcher
+bar=$POLYBAR_LAUNCHER
+
+wmname LG3D &
+
+pgrep -x sxhkd > /dev/null || sxhkd &
+
+bspc monitor -d 1 2 3 4 5 6 7 8 9 10
+
+# Window geometry and layout
+bspc config left_padding   $left
+bspc config right_padding  $right
+bspc config top_padding    $top
+bspc config bottom_padding $bottom
+
+bspc config border_width           '1'
+bspc config window_gap             '4'
+bspc config split_ratio            '1.4'
+bspc config borderless_monocle     true
+bspc config gapless_monocle        true
+bspc config paddingless_monocle    true
+bspc config single_monocle         false
+bspc config focus_follows_pointer false
+bspc config pointer_follows_focus false
+
+bspc rule -a Chromium   desktop='^2'
+
+bspc config focused_border_color "$focused_border"
+bspc config normal_border_color "$normal_border"
+
+feh --bg-fill ~/.Wallpaper/AppliedWallpaper.png
+
+"$bar" &
+
+picom --config "$HOME/.config/picom/picom-vm.conf" --daemon
+
+if ! pgrep -x dunst > /dev/null; then
+    dunst &
+fi
+
+# Cursor
+xsetroot -cursor_name left_ptr &
+
+# Alternating horizontal/vertical window insertion
+bspc config automatic_scheme alternate

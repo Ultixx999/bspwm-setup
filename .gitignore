@@ -1,0 +1,24 @@
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Temporary files and logs
+*.log
+*.tmp
+*.bak
+*.backup
+*~
+
+# Editor and IDE files
+*.swp
+*.swo
+*.swn
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db

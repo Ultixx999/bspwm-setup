@@ -1,0 +1,148 @@
+# ==========================================
+# APPLICATIONS
+# ==========================================
+
+# Terminal
+super + Return
+    kitty
+
+# Browser
+super + shift + Return
+    firefox
+
+# Application launcher
+super + space
+    rofi -show drun -show-icons -theme ~/.config/rofi/application/apps.rasi
+
+# File manager
+super + e
+    xdg-open "$HOME"
+
+super + shift + f
+    xdg-open "$HOME"
+
+# Burp Suite
+super + shift + b
+    burpsuite
+
+# Neovim
+super + shift + n
+    kitty -e nvim
+
+# Power menu
+super + Escape
+    ~/.config/rofi/power_menu/power
+
+
+# ==========================================
+# WINDOW MANAGEMENT
+# ==========================================
+
+# Close window
+super + w
+    bspc node -c
+
+super + q
+    bspc node -c
+
+# Toggle floating / tiled
+super + t
+    bspc node -t '~floating'
+
+# Fullscreen
+super + f
+    bspc node -t fullscreen
+
+# Toggle root split orientation
+super + j
+    bspc node @/ -y next
+
+# Cycle desktop layouts
+super + l
+    bspc desktop -l next
+
+# Floating window
+super + s
+    bspc node -t floating
+
+
+# ==========================================
+# NAVIGATION
+# ==========================================
+
+# Focus windows
+super + {Left,Down,Up,Right}
+    bspc node -f {west,south,north,east}
+
+# Swap windows
+super + shift + {Left,Down,Up,Right}
+    bspc node -s {west,south,north,east}
+
+# Next / previous workspace
+super + Tab
+    bspc desktop -f next.local
+
+super + shift + Tab
+    bspc desktop -f prev.local
+
+# Switch workspace
+super + {1-9,0}
+    bspc desktop -f '^{1-9,10}'
+
+# Move window to workspace
+super + shift + {1-9,0}
+    bspc node -d '^{1-9,10}'
+
+
+# ==========================================
+# RESIZING
+# ==========================================
+
+super + alt + {Left,Down,Up,Right}
+    bspc node -z {left -20 0,bottom 0 20,top 0 -20,right 20 0}
+
+super + alt + shift + {Left,Down,Up,Right}
+    bspc node -z {right -20 0,top 0 20,bottom 0 -20,left 20 0}
+
+
+# ==========================================
+# SHORTCUTS
+# ==========================================
+
+# Copy VPN IP
+F1
+    ~/.config/scripts/network/copy_ip.sh --myip
+
+# Copy target IP
+F2
+    ~/.config/scripts/network/copy_ip.sh --target
+
+# Screenshot
+Print
+    ~/.config/rofi/screenshot/screenshot
+
+
+# ==========================================
+# SYSTEM
+# ==========================================
+
+# Restart BSPWM / exit
+super + alt + r
+    bspc wm -r
+
+super + alt + q
+    bspc quit
+
+# Reload SXHKD
+alt + r
+    pkill -USR1 -x sxhkd
+
+# PipeWire volume controls
+XF86AudioRaiseVolume
+    wpctl set-volume @DEFAULT_AUDIO_SINK@ 1%+
+
+XF86AudioLowerVolume
+    wpctl set-volume @DEFAULT_AUDIO_SINK@ 1%-
+
+XF86AudioMute
+    wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle

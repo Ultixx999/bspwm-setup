@@ -1,0 +1,110 @@
+
+#!/usr/bin/env bash
+set -euo pipefail
+
+THEME="$HOME/.config/rofi/screenshot/config.rasi"
+PICTURES_DIR="$(xdg-user-dir PICTURES)"
+SCREENSHOT_DIR="$PICTURES_DIR/Screenshots"
+
+mkdir -p "$SCREENSHOT_DIR"
+
+TIMESTAMP="$(date +%Y-%m-%d-%H-%M-%S)"
+OUTPUT="$SCREENSHOT_DIR/Screenshot_${TIMESTAMP}.png"
+
+OPTION_FULL=""
+OPTION_AREA=""
+OPTION_WINDOW=""
+OPTION_5=""
+OPTION_10=""
+
+# Check dependencies
+for cmd in rofi scrot xclip dunstify; do
+    command -v "$cmd" >/dev/null 2>&1 || {
+        notify-send "Screenshot Error" "Missing dependency: $cmd"
+        exit 1
+    }
+done
+
+# Rofi menu
+rofi_cmd() {
+    rofi \
+        -theme-str 'window { width: 120px; }' \
+        -theme-str 'listview { columns: 1; lines: 5; }' \
+        -theme-str 'textbox-prompt-colon { str: ""; }' \
+        -dmenu \
+        -p "Screenshot" \
+        -mesg "DIR: $SCREENSHOT_DIR" \
+        -markup-rows \
+        -theme "$THEME"
+}
+
+# Countdown
+countdown() {
+    local seconds="$1"
+
+    for ((sec=seconds; sec>=1; sec--)); do
+        dunstify -t 1000 --replace=699 \
+            "Taking screenshot in: $sec"
+        sleep 1
+    done
+}
+
+# Capture and copy
+capture() {
+    if "$@"; then
+        xclip -selection clipboard -t image/png -i "$OUTPUT"
+
+        dunstify -u low --replace=699 \
+            "Screenshot saved" \
+            "Copied to clipboard: $OUTPUT"
+    else
+        rm -f "$OUTPUT"
+        exit 0
+    fi
+}
+
+# Capture modes
+shot_full() {
+    capture scrot "$OUTPUT"
+}
+
+shot_area() {
+    capture scrot -s -l style=dash,color=blue "$OUTPUT"
+}
+
+shot_window() {
+    capture scrot -u "$OUTPUT"
+}
+
+shot_delayed() {
+    local seconds="$1"
+
+    countdown "$seconds"
+    capture scrot -u "$OUTPUT"
+}
+
+# Menu actions
+main() {
+    local chosen
+
+    chosen="$(
+        printf '%s\n' \
+            "$OPTION_FULL" \
+            "$OPTION_AREA" \
+            "$OPTION_WINDOW" \
+            "$OPTION_5" \
+            "$OPTION_10" |
+            rofi_cmd
+    )" || exit 0
+
+    case "$chosen" in
+        "$OPTION_FULL") shot_full ;;
+        "$OPTION_AREA") shot_area ;;
+        "$OPTION_WINDOW") shot_window ;;
+        "$OPTION_5") shot_delayed 5 ;;
+        "$OPTION_10") shot_delayed 10 ;;
+        *) exit 0 ;;
+    esac
+}
+
+main

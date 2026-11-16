@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+WALLPAPER_DIR="$HOME/.Wallpaper"
+CURRENT_WALLPAPER="$WALLPAPER_DIR/AppliedWallpaper.png"
+ROFI_THEME="$HOME/.config/rofi/wallpaper/config.rasi"
+
+command -v rofi >/dev/null
+command -v magick >/dev/null
+command -v feh >/dev/null
+
+mkdir -p "$WALLPAPER_DIR"
+
+MENU_FILE=$(mktemp)
+TEMP_IMAGE=$(mktemp --suffix=.png)
+
+cleanup() {
+    rm -f "$MENU_FILE" "$TEMP_IMAGE"
+}
+trap cleanup EXIT
+
+while IFS= read -r -d '' image; do
+    name=$(basename "$image")
+    printf '%s\0icon\037%s\n' "$name" "$image" >> "$MENU_FILE"
+done < <(
+    find "$WALLPAPER_DIR" -maxdepth 1 -type f \
+        \( -iname '*.png' -o -iname '*.jpg' \
+        -o -iname '*.jpeg' -o -iname '*.webp' \) \
+        ! -name 'AppliedWallpaper.png' \
+        -print0 | sort -z
+)
+
+if [[ ! -s "$MENU_FILE" ]]; then
+    notify-send "Wallpaper Selector" "No wallpapers found in $WALLPAPER_DIR"
+    exit 0
+fi
+
+selection=$(rofi -dmenu \
+    -p "󰸉 Wallpapers" \
+    -show-icons \
+    -icon-size 180 \
+    -theme "$ROFI_THEME" \
+    < "$MENU_FILE") || true
+
+[[ -z "$selection" ]] && exit 0
+
+selected="$WALLPAPER_DIR/$selection"
+
+if [[ ! -f "$selected" ]]; then
+    notify-send "Wallpaper Selector" "Selected image not found."
+    exit 1
+fi
+
+magick "$selected" -strip "$TEMP_IMAGE"
+mv "$TEMP_IMAGE" "$CURRENT_WALLPAPER"
+
+feh --no-fehbg --bg-fill "$CURRENT_WALLPAPER"
+
+notify-send "Wallpaper Updated" "$selection"
