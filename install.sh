@@ -11,6 +11,7 @@ BACKUP_DIR="$HOME/.config-backups/bspwm-setup-$TIMESTAMP"
 BACKUP_CREATED=false
 
 SKIP_PACKAGES=false
+INSTALL_SHELL_CUSTOMIZATION=false
 
 # --------------------------------------------------
 # Arguments
@@ -78,6 +79,18 @@ REQUIRED_PACKAGES=(
     procps
     psmisc
     wireplumber
+    fontconfig
+)
+
+OPTIONAL_SHELL_PACKAGES=(
+    zsh-syntax-highlighting
+    zsh-autosuggestions
+    fzf
+    lsd
+    bat
+    scrub
+    git
+    file
 )
 
 REQUIRED_COMMANDS=(
@@ -107,6 +120,7 @@ REQUIRED_COMMANDS=(
     systemctl
     wpctl
     xdg-open
+    fc-cache
 )
 
 # --------------------------------------------------
@@ -175,6 +189,22 @@ REQUIRED_FILES=(
     config/scripts/target.sh
     bin/settarget
     wallpapers/doom.png
+    fonts/iosevka/iosevka_nerd_font.ttf
+    fonts/font-awesome/fa-6.7.2-solid-900.ttf
+    fonts/hack/HackNerdFont-Regular.ttf
+    fonts/hack/HackNerdFont-Bold.ttf
+    fonts/hack/HackNerdFont-Italic.ttf
+    fonts/hack/HackNerdFont-BoldItalic.ttf
+    fonts/hack/HackNerdFontMono-Regular.ttf
+    fonts/hack/HackNerdFontMono-Bold.ttf
+    fonts/hack/HackNerdFontMono-Italic.ttf
+    fonts/hack/HackNerdFontMono-BoldItalic.ttf
+    fonts/hack/HackNerdFontPropo-Regular.ttf
+    fonts/hack/HackNerdFontPropo-Bold.ttf
+    fonts/hack/HackNerdFontPropo-Italic.ttf
+    fonts/hack/HackNerdFontPropo-BoldItalic.ttf
+    config/zsh/.zshrc
+    config/zsh/.p10k.zsh
 )
 
 for file in "${REQUIRED_FILES[@]}"; do
@@ -185,6 +215,27 @@ for file in "${REQUIRED_FILES[@]}"; do
 done
 
 echo "[OK] Environment and repository structure verified."
+
+echo
+echo "Optional terminal and shell customization"
+echo "This includes:"
+echo "  - Hack Nerd Font"
+echo "  - Kitty configuration"
+echo "  - Oh My Zsh"
+echo "  - Powerlevel10k"
+echo "  - Zsh syntax highlighting and autosuggestions"
+echo "  - Custom Zsh configuration"
+echo
+
+read -r -p "Install terminal and shell customization? [y/N] " answer
+
+if [[ "$answer" =~ ^[Yy]$ ]]; then
+    INSTALL_SHELL_CUSTOMIZATION=true
+    REQUIRED_PACKAGES+=("${OPTIONAL_SHELL_PACKAGES[@]}")
+    echo "[OK] Terminal and shell customization selected."
+else
+    echo "[SKIP] Terminal and shell customization declined."
+fi
 
 # --------------------------------------------------
 # Stage 2: Dependencies
@@ -342,8 +393,56 @@ chmod +x \
     "$CONFIG_DIR/rofi/wallpaper/WallSelect"
 
 # Kitty
-install_file "$REPO_DIR/config/kitty/kitty.conf" \
-    "$CONFIG_DIR/kitty/kitty.conf" "config/kitty/kitty.conf"
+if [[ "$INSTALL_SHELL_CUSTOMIZATION" == true ]]; then
+    install_file "$REPO_DIR/config/kitty/kitty.conf" \
+        "$CONFIG_DIR/kitty/kitty.conf" "config/kitty/kitty.conf"
+else
+    echo "[SKIP] Kitty configuration installation declined."
+fi
+
+# --------------------------------------------------
+# Zsh and Powerlevel10k (optional)
+# --------------------------------------------------
+
+if [[ "$INSTALL_SHELL_CUSTOMIZATION" == true ]]; then
+
+    echo
+    echo "[INFO] Installing Zsh customization..."
+
+    # Install Oh My Zsh if it does not already exist.
+    if [[ ! -d "$HOME/.oh-my-zsh" ]]; then
+        echo "[INFO] Installing Oh My Zsh..."
+
+        git clone --depth=1 \
+            https://github.com/ohmyzsh/ohmyzsh.git \
+            "$HOME/.oh-my-zsh"
+    else
+        echo "[INFO] Oh My Zsh already exists; keeping existing installation."
+    fi
+
+    # Install Powerlevel10k if it does not already exist.
+    if [[ ! -d "$HOME/.oh-my-zsh/custom/themes/powerlevel10k" ]]; then
+        echo "[INFO] Installing Powerlevel10k..."
+
+        git clone --depth=1 \
+            https://github.com/romkatv/powerlevel10k.git \
+            "$HOME/.oh-my-zsh/custom/themes/powerlevel10k"
+    else
+        echo "[INFO] Powerlevel10k already exists; keeping existing installation."
+    fi
+
+    # Install project-managed Zsh configuration.
+    install_file "$REPO_DIR/config/zsh/.zshrc" \
+        "$HOME/.zshrc" "zsh/.zshrc"
+
+    install_file "$REPO_DIR/config/zsh/.p10k.zsh" \
+        "$HOME/.p10k.zsh" "zsh/.p10k.zsh"
+
+    echo "[OK] Zsh customization installed."
+
+else
+    echo "[SKIP] Zsh customization installation declined."
+fi
 
 # Scripts
 for item in network/copy_ip.sh network/vpn.sh target.sh; do
@@ -356,6 +455,69 @@ chmod +x \
     "$CONFIG_DIR/scripts/network/copy_ip.sh" \
     "$CONFIG_DIR/scripts/network/vpn.sh" \
     "$CONFIG_DIR/scripts/target.sh"
+
+# --------------------------------------------------
+# Fonts
+# --------------------------------------------------
+
+echo
+echo "[INFO] Installing fonts..."
+
+FONT_DIR="$HOME/.local/share/fonts/bspwm-setup"
+
+# Iosevka Nerd Font (required by Polybar)
+install -Dm644 \
+    "$REPO_DIR/fonts/iosevka/iosevka_nerd_font.ttf" \
+    "$FONT_DIR/iosevka/iosevka_nerd_font.ttf"
+
+# Font Awesome 6 Free Solid (required by Polybar)
+install -Dm644 \
+    "$REPO_DIR/fonts/font-awesome/fa-6.7.2-solid-900.ttf" \
+    "$FONT_DIR/font-awesome/fa-6.7.2-solid-900.ttf"
+
+# Hack Nerd Font (optional, used by Kitty)
+if [[ "$INSTALL_SHELL_CUSTOMIZATION" == true ]]; then
+    mkdir -p "$FONT_DIR/hack"
+
+    cp -a "$REPO_DIR/fonts/hack/." "$FONT_DIR/hack/"
+
+    echo "[OK] Hack Nerd Font installed."
+fi
+
+# Refresh font cache
+fc-cache -f
+
+# Verify required font families
+echo "[INFO] Verifying installed fonts..."
+
+IOSEVKA_FAMILY="$(fc-match -f '%{family}' 'Iosevka Nerd Font')"
+FA_FAMILY="$(fc-match -f '%{family}' 'Font Awesome 6 Free Solid')"
+
+if [[ "$IOSEVKA_FAMILY" != *"Iosevka"* ]]; then
+    echo "[ERROR] Iosevka Nerd Font was not detected correctly."
+    exit 1
+fi
+
+if [[ "$FA_FAMILY" != *"Font Awesome 6 Free Solid"* ]]; then
+    echo "[ERROR] Font Awesome 6 Free Solid was not detected correctly."
+    exit 1
+fi
+
+echo "[OK] Iosevka Nerd Font: $IOSEVKA_FAMILY"
+echo "[OK] Font Awesome: $FA_FAMILY"
+
+if [[ "$INSTALL_SHELL_CUSTOMIZATION" == true ]]; then
+    HACK_FAMILY="$(fc-match -f '%{family}' 'Hack Nerd Font')"
+
+    if [[ "$HACK_FAMILY" != *"Hack Nerd Font"* ]]; then
+        echo "[ERROR] Hack Nerd Font was not detected correctly."
+        exit 1
+    fi
+
+    echo "[OK] Hack Nerd Font: $HACK_FAMILY"
+fi
+
+echo "[OK] Required fonts installed."
 
 # --------------------------------------------------
 # Stage 5: Doom theme
@@ -380,6 +542,8 @@ install_file "$REPO_DIR/config/themes/switch-theme.sh" \
     "config/themes/switch-theme.sh"
 
 chmod +x "$CONFIG_DIR/themes/switch-theme.sh"
+
+mkdir -p "$CONFIG_DIR/kitty"
 
 # Back up existing runtime theme state
 backup_path "$CONFIG_DIR/themes/active" "runtime/themes/active"
@@ -445,7 +609,6 @@ for path in \
     "$CONFIG_DIR/polybar/launch.sh" \
     "$CONFIG_DIR/picom/picom-vm.conf" \
     "$CONFIG_DIR/rofi" \
-    "$CONFIG_DIR/kitty/kitty.conf" \
     "$CONFIG_DIR/themes/active" \
     "$CONFIG_DIR/themes/current" \
     "$CONFIG_DIR/kitty/theme.conf" \
@@ -457,6 +620,46 @@ for path in \
         CHECK_FAILED=true
     fi
 done
+
+if [[ "$INSTALL_SHELL_CUSTOMIZATION" == true &&
+      ! -f "$CONFIG_DIR/kitty/kitty.conf" ]]; then
+    echo "[ERROR] Missing: $CONFIG_DIR/kitty/kitty.conf"
+    CHECK_FAILED=true
+fi
+
+# Verify optional terminal and shell customization.
+if [[ "$INSTALL_SHELL_CUSTOMIZATION" == true ]]; then
+
+    echo
+    echo "[INFO] Verifying Zsh customization..."
+
+    for path in \
+        "$HOME/.zshrc" \
+        "$HOME/.p10k.zsh" \
+        "$HOME/.oh-my-zsh/oh-my-zsh.sh" \
+        "$HOME/.oh-my-zsh/custom/themes/powerlevel10k"; do
+
+        if [[ ! -e "$path" ]]; then
+            echo "[ERROR] Missing: $path"
+            CHECK_FAILED=true
+        fi
+    done
+
+    if ! zsh -n "$HOME/.zshrc"; then
+        echo "[ERROR] Zsh configuration has syntax errors."
+        CHECK_FAILED=true
+    else
+        echo "[OK] Zsh configuration syntax verified."
+    fi
+
+    if ! zsh -n "$HOME/.p10k.zsh"; then
+        echo "[ERROR] Powerlevel10k configuration has syntax errors."
+        CHECK_FAILED=true
+    else
+        echo "[OK] Powerlevel10k configuration syntax verified."
+    fi
+
+fi
 
 if [[ "$CHECK_FAILED" == true ]]; then
     echo "[ERROR] Some installation checks failed."
